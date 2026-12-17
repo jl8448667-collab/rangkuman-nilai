@@ -1,0 +1,1765 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>UAS Machine Learning — Aplikasi Web Interaktif</title>
+  <style>
+    :root {
+      --bg: #f8fafc;
+      --surface: #ffffff;
+      --border: #e2e8f0;
+      --text: #0f172a;
+      --muted: #475569;
+      --primary: #2563eb;
+      --primary-hover: #1d4ed8;
+      --info-bg: #eff6ff;
+      --info-border: #bfdbfe;
+      --warn-bg: #fffbeb;
+      --warn-border: #fde68a;
+      --ok-bg: #ecfdf5;
+      --ok-border: #a7f3d0;
+      --err-bg: #fef2f2;
+      --err-border: #fecaca;
+      --radius: 10px;
+    }
+
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Inter, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.5;
+    }
+
+    .layout {
+      display: grid;
+      grid-template-columns: 290px 1fr;
+      min-height: 100vh;
+    }
+
+    aside {
+      background: var(--surface);
+      border-right: 1px solid var(--border);
+      padding: 24px 20px;
+      position: sticky;
+      top: 0;
+      height: 100vh;
+      overflow-y: auto;
+    }
+
+    main {
+      padding: 28px 34px 60px;
+      max-width: 1220px;
+      width: 100%;
+    }
+
+    h1 { font-size: 1.75rem; margin: 0 0 8px; }
+    h2 { font-size: 1.3rem; margin: 28px 0 12px; border-bottom: 1px solid var(--border); padding-bottom: 6px; }
+    h3 { font-size: 1.02rem; margin: 18px 0 10px; }
+    p { margin: 6px 0 12px; }
+
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 18px;
+      margin-bottom: 16px;
+      box-shadow: 0 1px 2px rgba(15, 23, 42, 0.04);
+    }
+
+    .banner {
+      padding: 12px 15px;
+      border-radius: 8px;
+      border: 1px solid;
+      margin: 12px 0;
+      font-size: 0.93rem;
+    }
+    .banner.info { background: var(--info-bg); border-color: var(--info-border); color: #1e3a8a; }
+    .banner.warn { background: var(--warn-bg); border-color: var(--warn-border); color: #92400e; }
+    .banner.ok { background: var(--ok-bg); border-color: var(--ok-border); color: #065f46; }
+    .banner.err { background: var(--err-bg); border-color: var(--err-border); color: #991b1b; }
+
+    details {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 10px 14px;
+      margin: 12px 0;
+    }
+    summary { cursor: pointer; font-weight: 600; }
+
+    .metrics-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(170px, 1fr));
+      gap: 12px;
+      margin: 14px 0 18px;
+    }
+
+    .metric-box {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 14px 16px;
+    }
+    .metric-label { font-size: 0.82rem; color: var(--muted); font-weight: 500; }
+    .metric-value { font-size: 1.45rem; font-weight: 700; margin-top: 4px; color: var(--text); }
+
+    .grid-2 { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; }
+    .grid-3 { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 14px; }
+
+    label { display: block; font-size: 0.88rem; font-weight: 600; margin-bottom: 5px; color: #334155; }
+    select, input[type="number"], input[type="text"], input[type="file"], input[type="range"] {
+      width: 100%;
+      padding: 8px 10px;
+      border: 1px solid #cbd5e1;
+      border-radius: 7px;
+      font-size: 0.92rem;
+      background: #fff;
+      color: var(--text);
+    }
+    input[type="range"] { padding: 0; border: none; }
+
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      background: var(--primary);
+      color: #fff;
+      border: none;
+      border-radius: 8px;
+      padding: 10px 16px;
+      font-size: 0.95rem;
+      font-weight: 600;
+      cursor: pointer;
+      width: 100%;
+      margin-top: 10px;
+    }
+    .btn:hover { background: var(--primary-hover); }
+    .btn.secondary { background: #475569; }
+    .btn.secondary:hover { background: #334155; }
+
+    .tabs { display: flex; gap: 8px; margin-bottom: 10px; }
+    .tab-btn {
+      padding: 7px 14px;
+      border: 1px solid var(--border);
+      background: #f1f5f9;
+      border-radius: 7px;
+      cursor: pointer;
+      font-weight: 600;
+      font-size: 0.88rem;
+    }
+    .tab-btn.active { background: var(--primary); color: #fff; border-color: var(--primary); }
+
+    .table-wrap {
+      overflow-x: auto;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      background: #fff;
+      max-height: 360px;
+    }
+    table { width: 100%; border-collapse: collapse; font-size: 0.86rem; }
+    th, td {
+      padding: 8px 10px;
+      border-bottom: 1px solid #f1f5f9;
+      text-align: left;
+      white-space: nowrap;
+    }
+    th { background: #f8fafc; position: sticky; top: 0; font-weight: 600; color: #334155; z-index: 1; }
+
+    .feature-checklist {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      max-height: 150px;
+      overflow-y: auto;
+      padding: 8px;
+      border: 1px solid #cbd5e1;
+      border-radius: 7px;
+      background: #f8fafc;
+    }
+    .chip {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      background: #fff;
+      border: 1px solid #cbd5e1;
+      border-radius: 999px;
+      padding: 4px 10px;
+      font-size: 0.83rem;
+      cursor: pointer;
+    }
+    .chip input { width: auto; margin: 0; }
+
+    canvas {
+      width: 100%;
+      height: auto;
+      display: block;
+      background: #fff;
+      border: 1px solid #f1f5f9;
+      border-radius: 8px;
+    }
+
+    .radio-row { display: flex; gap: 14px; align-items: center; padding: 6px 0; }
+    .radio-row label { display: inline-flex; align-items: center; gap: 6px; margin: 0; font-weight: 500; cursor: pointer; }
+    .radio-row input { width: auto; }
+
+    .muted { color: var(--muted); font-size: 0.86rem; }
+    pre {
+      background: #0f172a;
+      color: #e2e8f0;
+      padding: 12px 14px;
+      border-radius: 8px;
+      overflow-x: auto;
+      font-size: 0.83rem;
+    }
+
+    @media (max-width: 960px) {
+      .layout { grid-template-columns: 1fr; }
+      aside { position: static; height: auto; border-right: none; border-bottom: 1px solid var(--border); }
+      main { padding: 20px 16px 48px; }
+      .grid-2, .grid-3 { grid-template-columns: 1fr; }
+    }
+  </style>
+</head>
+<body>
+  <div class="layout">
+    <aside>
+      <h2 style="margin-top:0; border:none;">1. Sumber Dataset</h2>
+      <div class="card" style="padding:14px;">
+        <label for="dataSourceSelect">Pilih Sumber Data</label>
+        <select id="dataSourceSelect">
+          <option value="local">Dataset Lokal (data/sample_dataset.csv)</option>
+          <option value="sample">Dataset Contoh Bawaan</option>
+          <option value="upload">Upload File CSV</option>
+        </select>
+
+        <div id="uploadBox" style="margin-top:12px; display:none;">
+          <label for="csvFileInput">Unggah File CSV</label>
+          <input type="file" id="csvFileInput" accept=".csv,text/csv" />
+        </div>
+
+        <div id="sourceStatus" class="banner info" style="margin-top:12px; margin-bottom:0; font-size:0.83rem;">
+          Memuat dataset...
+        </div>
+      </div>
+
+      <div class="card" style="padding:14px;">
+        <h3 style="margin-top:0;">Mode Hosting</h3>
+        <p class="muted" style="margin:0;">
+          Halaman <code>index.html</code> ini berjalan 100% di browser (HTML + JavaScript) sehingga bisa langsung di-host gratis via <strong>GitHub Pages</strong>.
+          Versi Python Streamlit tersedia di <code>app.py</code> untuk <strong>Streamlit Community Cloud</strong>.
+        </p>
+      </div>
+    </aside>
+
+    <main>
+      <h1>📊 Aplikasi Machine Learning — Prediksi &amp; Analisis Data</h1>
+      <p><strong>Topik Kelompok:</strong> Klasifikasi / Regresi Data Tabular (Contoh: Prediksi Kelulusan Mahasiswa)</p>
+      <div class="banner info">
+        Dataset default merupakan data simulasi performa akademik mahasiswa (fitur numerik, kategorikal, dan beberapa missing values).
+        Anda dapat mengganti file di <code>data/sample_dataset.csv</code> saat hosting di GitHub Pages atau mengunggah file CSV langsung di sidebar.
+      </div>
+
+      <details>
+        <summary>Ringkasan Alur Proyek (Referensi Bab 3–7)</summary>
+        <ol style="margin:8px 0 4px 18px; padding:0;">
+          <li><strong>Preview &amp; EDA Standar:</strong> Ukuran data, tipe data, missing values, nilai unik, statistik deskriptif, histogram/bar chart, dan heatmap korelasi.</li>
+          <li><strong>Preprocessing:</strong> Imputasi median/modus, standarisasi numerik, dan One-Hot Encoding yang aman terhadap kategori baru pada data uji.</li>
+          <li><strong>Modeling:</strong> Train-test split dan pelatihan model Klasifikasi (Random Forest / Logistic Regression) atau Regresi (Random Forest / Linear Regression).</li>
+          <li><strong>Evaluasi &amp; Prediksi:</strong> Metrik evaluasi lengkap beserta form simulasi prediksi sampel baru.</li>
+        </ol>
+      </details>
+
+      <!-- BAGIAN 2: EDA -->
+      <h2>2. Preview Dataset &amp; Exploratory Data Analysis (EDA)</h2>
+      <div class="metrics-grid" id="edaMetrics"></div>
+
+      <div class="card">
+        <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:10px; margin-bottom:10px;">
+          <h3 style="margin:0;">Cuplikan Dataset (<code>df.head()</code>)</h3>
+          <div style="width:240px;">
+            <label for="previewSlider">Jumlah baris: <span id="previewCountLabel">10</span></label>
+            <input type="range" id="previewSlider" min="5" max="50" value="10" />
+          </div>
+        </div>
+        <div class="table-wrap" id="previewTableWrap"></div>
+      </div>
+
+      <div class="card">
+        <h3 style="margin-top:0;">Tipe Data, Missing Values, dan Unique Values</h3>
+        <div class="table-wrap" id="summaryTableWrap"></div>
+      </div>
+
+      <div class="card">
+        <h3 style="margin-top:0;">Statistik Deskriptif</h3>
+        <div class="tabs">
+          <button class="tab-btn active" data-tab="numStats">Fitur Numerik</button>
+          <button class="tab-btn" data-tab="catStats">Fitur Kategorikal</button>
+        </div>
+        <div class="table-wrap" id="numStatsWrap"></div>
+        <div class="table-wrap" id="catStatsWrap" style="display:none;"></div>
+      </div>
+
+      <div class="grid-2">
+        <div class="card">
+          <h3 style="margin-top:0;">Distribusi Fitur</h3>
+          <div class="grid-2" style="margin-bottom:10px;">
+            <div>
+              <label for="distColSelect">Pilih Fitur</label>
+              <select id="distColSelect"></select>
+            </div>
+            <div>
+              <label for="binsSlider">Jumlah Bin Histogram: <span id="binsLabel">20</span></label>
+              <input type="range" id="binsSlider" min="5" max="40" value="20" />
+            </div>
+          </div>
+          <canvas id="distCanvas" width="560" height="340"></canvas>
+        </div>
+
+        <div class="card">
+          <h3 style="margin-top:0;">Heatmap Korelasi Fitur Numerik</h3>
+          <div id="corrNote" class="muted" style="margin-bottom:8px;"></div>
+          <canvas id="corrCanvas" width="560" height="390"></canvas>
+        </div>
+      </div>
+
+      <!-- BAGIAN 3: PREPROCESSING & MODELING -->
+      <h2>3. Preprocessing &amp; Modeling</h2>
+      <div class="card">
+        <div class="grid-2">
+          <div>
+            <label for="targetSelect">Pilih Kolom Target (y)</label>
+            <select id="targetSelect"></select>
+
+            <label style="margin-top:12px;">Jenis Tugas Machine Learning</label>
+            <div class="radio-row">
+              <label><input type="radio" name="taskType" value="classification" checked /> Klasifikasi</label>
+              <label><input type="radio" name="taskType" value="regression" /> Regresi</label>
+            </div>
+          </div>
+
+          <div>
+            <label>Pilih Kolom Fitur (X)</label>
+            <div class="feature-checklist" id="featureChecklist"></div>
+
+            <label for="modelSelect" style="margin-top:12px;">Pilih Algoritma Model</label>
+            <select id="modelSelect"></select>
+          </div>
+        </div>
+
+        <div class="grid-3" style="margin-top:14px;">
+          <div>
+            <label for="testSizeSlider">Persentase Data Uji: <span id="testSizeLabel">20%</span></label>
+            <input type="range" id="testSizeSlider" min="10" max="40" step="5" value="20" />
+          </div>
+          <div>
+            <label for="seedInput">Random State</label>
+            <input type="number" id="seedInput" value="42" min="0" max="9999" />
+          </div>
+          <div id="hyperparamBox"></div>
+        </div>
+
+        <button class="btn" id="trainBtn">🚀 Jalankan Preprocessing &amp; Latih Model</button>
+      </div>
+
+      <!-- BAGIAN 4: EVALUASI & PREDIKSI -->
+      <div id="evaluationSection" style="display:none;">
+        <h2>4. Evaluasi Metrik &amp; Prediksi Sampel Baru</h2>
+        <div id="trainWarnings"></div>
+        <p class="muted" id="trainCaption"></p>
+        <div class="metrics-grid" id="evalMetrics"></div>
+
+        <div id="classificationVisuals" class="grid-2">
+          <div class="card">
+            <h3 style="margin-top:0;">Confusion Matrix</h3>
+            <canvas id="cmCanvas" width="480" height="380"></canvas>
+          </div>
+          <div class="card">
+            <h3 style="margin-top:0;">Classification Report</h3>
+            <div class="table-wrap" id="classReportTableWrap"></div>
+            <details style="margin-top:10px;">
+              <summary>Lihat format teks Classification Report</summary>
+              <pre id="classReportText"></pre>
+            </details>
+          </div>
+        </div>
+
+        <div id="regressionVisuals" class="card" style="display:none;">
+          <h3 style="margin-top:0;">Grafik Nilai Aktual vs Prediksi</h3>
+          <canvas id="regCanvas" width="640" height="360"></canvas>
+        </div>
+
+        <div class="card">
+          <h3 style="margin-top:0;">Simulasi Prediksi Data Baru</h3>
+          <form id="predictionForm">
+            <div class="grid-3" id="predictionInputs"></div>
+            <button type="submit" class="btn secondary" style="max-width:280px;">🔮 Prediksi Data Baru</button>
+          </form>
+          <div id="predictionOutput" style="margin-top:14px;"></div>
+        </div>
+      </div>
+    </main>
+  </div>
+
+  <script>
+    // =========================================================================
+    // 1. PRNG Deterministik & Generator Dataset Contoh (sama dengan versi Python)
+    // =========================================================================
+    function createRng(seed) {
+      let s = (seed >>> 0) || 1;
+      return function () {
+        s = (s + 0x6D2B79F5) >>> 0;
+        let t = Math.imul(s ^ (s >>> 15), 1 | s);
+        t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+        return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+      };
+    }
+
+    function randNormal(rng, mean = 0, std = 1) {
+      const u1 = Math.max(rng(), 1e-12);
+      const u2 = rng();
+      const z = Math.sqrt(-2.0 * Math.log(u1)) * Math.cos(2.0 * Math.PI * u2);
+      return mean + std * z;
+    }
+
+    function generateSampleDataset(nRows = 180, seed = 42) {
+      const rng = createRng(seed);
+      const jurusanOpts = ["Informatika", "Sistem Informasi", "Teknik Elektro", "Bisnis Digital"];
+      const rows = [];
+
+      for (let i = 0; i < nRows; i++) {
+        const jurusan = jurusanOpts[Math.floor(rng() * jurusanOpts.length)];
+        const rMet = rng();
+        const metode = rMet < 0.45 ? "Tatap Muka" : rMet < 0.8 ? "Hybrid" : "Daring";
+        const beasiswa = rng() < 0.3 ? "Ya" : "Tidak";
+        const usia = 18 + Math.floor(rng() * 7);
+        const jam = Number(Math.min(28, Math.max(2, randNormal(rng, 12, 4))).toFixed(1));
+        const kehadiran = Number(Math.min(100, Math.max(45, randNormal(rng, 82, 11))).toFixed(1));
+        const tugas = Number(Math.min(100, Math.max(30, 50 + 1.4 * jam + 0.22 * kehadiran + randNormal(rng, 0, 6))).toFixed(1));
+        const uts = Number(Math.min(100, Math.max(25, 42 + 1.3 * jam + 0.25 * kehadiran + randNormal(rng, 0, 7))).toFixed(1));
+        const skor = 0.35 * tugas + 0.45 * uts + 0.20 * kehadiran + (beasiswa === "Ya" ? 3 : 0);
+        const status = skor >= 72 ? "Lulus" : "Tidak Lulus";
+
+        rows.push({
+          usia,
+          jurusan,
+          metode_belajar: metode,
+          status_beasiswa: beasiswa,
+          jam_belajar_per_minggu: jam,
+          kehadiran_persen: kehadiran,
+          nilai_tugas: tugas,
+          nilai_uts: uts,
+          status_kelulusan: status,
+        });
+      }
+
+      // Sisipkan beberapa missing values agar tahap EDA & imputasi terlihat nyata
+      [3, 21, 54, 88, 121].forEach((idx) => { rows[idx].jam_belajar_per_minggu = null; });
+      [11, 47, 99, 145].forEach((idx) => { rows[idx].kehadiran_persen = null; });
+      [7, 63, 110, 160].forEach((idx) => { rows[idx].metode_belajar = null; });
+
+      return {
+        columns: [
+          "usia",
+          "jurusan",
+          "metode_belajar",
+          "status_beasiswa",
+          "jam_belajar_per_minggu",
+          "kehadiran_persen",
+          "nilai_tugas",
+          "nilai_uts",
+          "status_kelulusan",
+        ],
+        rows,
+      };
+    }
+
+    // =========================================================================
+    // 2. Parser CSV (RFC-4180 sederhana) & Utilitas Tipe Data
+    // =========================================================================
+    function parseCSV(text) {
+      const lines = [];
+      let row = [];
+      let field = "";
+      let inQuotes = false;
+
+      for (let i = 0; i < text.length; i++) {
+        const ch = text[i];
+        const next = text[i + 1];
+
+        if (inQuotes) {
+          if (ch === '"' && next === '"') {
+            field += '"';
+            i++;
+          } else if (ch === '"') {
+            inQuotes = false;
+          } else {
+            field += ch;
+          }
+        } else {
+          if (ch === '"') {
+            inQuotes = true;
+          } else if (ch === ",") {
+            row.push(field);
+            field = "";
+          } else if (ch === "\r" && next === "\n") {
+            row.push(field);
+            lines.push(row);
+            row = [];
+            field = "";
+            i++;
+          } else if (ch === "\n" || ch === "\r") {
+            row.push(field);
+            lines.push(row);
+            row = [];
+            field = "";
+          } else {
+            field += ch;
+          }
+        }
+      }
+      if (field.length > 0 || row.length > 0) {
+        row.push(field);
+        lines.push(row);
+      }
+
+      const cleanLines = lines.filter((r) => r.some((cell) => cell.trim() !== ""));
+      if (cleanLines.length < 2) throw new Error("CSV harus memiliki header dan minimal 1 baris data.");
+
+      const columns = cleanLines[0].map((c, idx) => c.trim() || `kolom_${idx + 1}`);
+      const rows = cleanLines.slice(1).map((vals) => {
+        const obj = {};
+        columns.forEach((col, i) => {
+          const raw = (vals[i] ?? "").trim();
+          if (raw === "" || raw.toLowerCase() === "nan" || raw.toLowerCase() === "null") {
+            obj[col] = null;
+          } else {
+            const num = Number(raw);
+            obj[col] = !Number.isNaN(num) && raw !== "" ? num : raw;
+          }
+        });
+        return obj;
+      });
+
+      return { columns, rows };
+    }
+
+    function isMissing(val) {
+      return val === null || val === undefined || val === "" || (typeof val === "number" && Number.isNaN(val));
+    }
+
+    function detectColumnTypes(dataset) {
+      const numericCols = [];
+      const categoricalCols = [];
+      const colTypes = {};
+
+      dataset.columns.forEach((col) => {
+        const nonMissing = dataset.rows.map((r) => r[col]).filter((v) => !isMissing(v));
+        const isNum =
+          nonMissing.length > 0 &&
+          nonMissing.every((v) => typeof v === "number" || (!Number.isNaN(Number(v)) && String(v).trim() !== ""));
+        if (isNum) {
+          numericCols.push(col);
+          colTypes[col] = "numerik (float/int)";
+        } else {
+          categoricalCols.push(col);
+          colTypes[col] = "kategorikal (string)";
+        }
+      });
+
+      return { numericCols, categoricalCols, colTypes };
+    }
+
+    function quantile(sorted, q) {
+      if (sorted.length === 0) return NaN;
+      const pos = (sorted.length - 1) * q;
+      const base = Math.floor(pos);
+      const rest = pos - base;
+      return sorted[base + 1] !== undefined
+        ? sorted[base] + rest * (sorted[base + 1] - sorted[base])
+        : sorted[base];
+    }
+
+    function median(arr) {
+      const sorted = [...arr].sort((a, b) => a - b);
+      return quantile(sorted, 0.5);
+    }
+
+    function mode(arr) {
+      const counts = new Map();
+      let best = arr[0];
+      let bestCount = -1;
+      for (const item of arr) {
+        const key = String(item);
+        const c = (counts.get(key) || 0) + 1;
+        counts.set(key, c);
+        if (c > bestCount) {
+          bestCount = c;
+          best = key;
+        }
+      }
+      return best;
+    }
+
+    // =========================================================================
+    // 3. State Global & Rendering EDA
+    // =========================================================================
+    let activeDataset = null;
+    let activeTypes = null;
+    let activeTrainingResult = null;
+
+    function escapeHtml(str) {
+      return String(str)
+        .replace(/&/g, "&amp;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;")
+        .replace(/"/g, "&quot;");
+    }
+
+    function renderTable(container, headers, rowsData) {
+      if (!rowsData.length) {
+        container.innerHTML = '<p class="muted" style="padding:12px;">Tidak ada data untuk ditampilkan.</p>';
+        return;
+      }
+      const thead = "<thead><tr>" + headers.map((h) => `<th>${escapeHtml(h)}</th>`).join("") + "</tr></thead>";
+      const tbody =
+        "<tbody>" +
+        rowsData
+          .map(
+            (r) =>
+              "<tr>" +
+              headers
+                .map((h) => {
+                  const val = r[h];
+                  return `<td>${isMissing(val) ? '<span class="muted">NaN</span>' : escapeHtml(val)}</td>`;
+                })
+                .join("") +
+              "</tr>"
+          )
+          .join("") +
+        "</tbody>";
+      container.innerHTML = `<table>${thead}${tbody}</table>`;
+    }
+
+    function renderEDA() {
+      const { columns, rows } = activeDataset;
+      activeTypes = detectColumnTypes(activeDataset);
+
+      let missingTotal = 0;
+      const seenRows = new Set();
+      let dupCount = 0;
+
+      rows.forEach((r) => {
+        columns.forEach((c) => {
+          if (isMissing(r[c])) missingTotal++;
+        });
+        const sig = JSON.stringify(columns.map((c) => r[c]));
+        if (seenRows.has(sig)) dupCount++;
+        else seenRows.add(sig);
+      });
+
+      document.getElementById("edaMetrics").innerHTML = `
+        <div class="metric-box"><div class="metric-label">Jumlah Baris</div><div class="metric-value">${rows.length.toLocaleString("id-ID")}</div></div>
+        <div class="metric-box"><div class="metric-label">Jumlah Kolom</div><div class="metric-value">${columns.length}</div></div>
+        <div class="metric-box"><div class="metric-label">Total Missing Values</div><div class="metric-value">${missingTotal.toLocaleString("id-ID")}</div></div>
+        <div class="metric-box"><div class="metric-label">Baris Duplikat</div><div class="metric-value">${dupCount}</div></div>
+      `;
+
+      const previewSlider = document.getElementById("previewSlider");
+      previewSlider.max = String(Math.min(50, Math.max(rows.length, 5)));
+      previewSlider.value = String(Math.min(10, rows.length));
+      updatePreviewTable();
+
+      // Summary kolom
+      const summaryRows = columns.map((col) => {
+        const miss = rows.filter((r) => isMissing(r[col])).length;
+        const uniq = new Set(rows.filter((r) => !isMissing(r[col])).map((r) => String(r[col]))).size;
+        return {
+          Kolom: col,
+          "Tipe Data": activeTypes.colTypes[col],
+          "Missing Values": miss,
+          "Missing (%)": ((miss / Math.max(rows.length, 1)) * 100).toFixed(2),
+          "Unique Values": uniq,
+        };
+      });
+      renderTable(
+        document.getElementById("summaryTableWrap"),
+        ["Kolom", "Tipe Data", "Missing Values", "Missing (%)", "Unique Values"],
+        summaryRows
+      );
+
+      // Statistik Numerik
+      const numStatsRows = activeTypes.numericCols.map((col) => {
+        const vals = rows.map((r) => Number(r[col])).filter((v, idx) => !isMissing(rows[idx][col]) && !Number.isNaN(v));
+        const sorted = [...vals].sort((a, b) => a - b);
+        const mean = vals.reduce((a, b) => a + b, 0) / Math.max(vals.length, 1);
+        const variance = vals.reduce((a, v) => a + (v - mean) ** 2, 0) / Math.max(vals.length - 1, 1);
+        return {
+          Kolom: col,
+          count: vals.length,
+          mean: mean.toFixed(3),
+          std: Math.sqrt(variance).toFixed(3),
+          min: (sorted[0] ?? 0).toFixed(3),
+          "25%": quantile(sorted, 0.25).toFixed(3),
+          "50%": quantile(sorted, 0.5).toFixed(3),
+          "75%": quantile(sorted, 0.75).toFixed(3),
+          max: (sorted[sorted.length - 1] ?? 0).toFixed(3),
+        };
+      });
+      renderTable(
+        document.getElementById("numStatsWrap"),
+        ["Kolom", "count", "mean", "std", "min", "25%", "50%", "75%", "max"],
+        numStatsRows
+      );
+
+      // Statistik Kategorikal
+      const catStatsRows = activeTypes.categoricalCols.map((col) => {
+        const vals = rows.map((r) => r[col]).filter((v) => !isMissing(v)).map(String);
+        const freqMap = new Map();
+        vals.forEach((v) => freqMap.set(v, (freqMap.get(v) || 0) + 1));
+        let topVal = "-";
+        let topFreq = 0;
+        freqMap.forEach((cnt, key) => {
+          if (cnt > topFreq) {
+            topFreq = cnt;
+            topVal = key;
+          }
+        });
+        return {
+          Kolom: col,
+          count: vals.length,
+          unique: freqMap.size,
+          top: topVal,
+          freq: topFreq,
+        };
+      });
+      renderTable(document.getElementById("catStatsWrap"), ["Kolom", "count", "unique", "top", "freq"], catStatsRows);
+
+      // Dropdown distribusi
+      const distSelect = document.getElementById("distColSelect");
+      distSelect.innerHTML = columns.map((c) => `<option value="${escapeHtml(c)}">${escapeHtml(c)}</option>`).join("");
+      drawDistributionChart();
+      drawCorrelationHeatmap();
+      populateModelingControls();
+    }
+
+    function updatePreviewTable() {
+      const n = Number(document.getElementById("previewSlider").value);
+      document.getElementById("previewCountLabel").textContent = String(n);
+      renderTable(document.getElementById("previewTableWrap"), activeDataset.columns, activeDataset.rows.slice(0, n));
+    }
+
+    // =========================================================================
+    // 4. Visualisasi Canvas: Histogram / Bar Chart & Heatmap Korelasi
+    // =========================================================================
+    function drawDistributionChart() {
+      const canvas = document.getElementById("distCanvas");
+      const ctx = canvas.getContext("2d");
+      const col = document.getElementById("distColSelect").value;
+      const binsCount = Number(document.getElementById("binsSlider").value);
+      document.getElementById("binsLabel").textContent = String(binsCount);
+
+      ctx.clearRect(0, 0, canvas.width, canvas.height);
+      const pad = { top: 38, right: 20, bottom: 52, left: 52 };
+      const plotW = canvas.width - pad.left - pad.right;
+      const plotH = canvas.height - pad.top - pad.bottom;
+
+      ctx.fillStyle = "#0f172a";
+      ctx.font = "bold 14px sans-serif";
+      ctx.textAlign = "center";
+      ctx.fillText(`Distribusi Fitur: ${col}`, canvas.width / 2, 22);
+
+      const isNum = activeTypes.numericCols.includes(col);
+      if (isNum) {
+        const vals = activeDataset.rows
+          .map((r) => r[col])
+          .filter((v) => !isMissing(v))
+          .map(Number)
+          .filter((v) => !Number.isNaN(v));
+
+        if (!vals.length) return;
+        const minV = Math.min(...vals);
+        const maxV = Math.max(...vals);
+        const span = maxV - minV || 1;
+        const counts = new Array(binsCount).fill(0);
+        vals.forEach((v) => {
+          let idx = Math.floor(((v - minV) / span) * binsCount);
+          if (idx >= binsCount) idx = binsCount - 1;
+          counts[idx]++;
+        });
+        const maxCount = Math.max(...counts, 1);
+
+        // Grid & bars
+        ctx.strokeStyle = "#e2e8f0";
+        ctx.lineWidth = 1;
+        for (let g = 0; g <= 4; g++) {
+          const y = pad.top + plotH - (g / 4) * plotH;
+          ctx.beginPath();
+          ctx.moveTo(pad.left, y);
+          ctx.lineTo(pad.left + plotW, y);
+          ctx.stroke();
+          ctx.fillStyle = "#64748b";
+          ctx.font = "11px sans-serif";
+          ctx.textAlign = "right";
+          ctx.fillText(Math.round((g / 4) * maxCount), pad.left - 6, y + 4);
+        }
+
+        const barW = plotW / binsCount;
+        counts.forEach((c, i) => {
+          const h = (c / maxCount) * plotH;
+          ctx.fillStyle = "rgba(37, 99, 235, 0.85)";
+          ctx.fillRect(pad.left + i * barW + 1, pad.top + plotH - h, Math.max(1, barW - 2), h);
+        });
+
+        // Garis Mean & Median
+        const meanV = vals.reduce((a, b) => a + b, 0) / vals.length;
+        const medV = median(vals);
+        const drawVLine = (v, color, label, offsetY) => {
+          const x = pad.left + ((v - minV) / span) * plotW;
+          ctx.save();
+          ctx.strokeStyle = color;
+          ctx.setLineDash([5, 4]);
+          ctx.lineWidth = 2;
+          ctx.beginPath();
+          ctx.moveTo(x, pad.top);
+          ctx.lineTo(x, pad.top + plotH);
+          ctx.stroke();
+          ctx.fillStyle = color;
+          ctx.font = "bold 11px sans-serif";
+          ctx.textAlign = x > canvas.width - 110 ? "right" : "left";
+          ctx.fillText(`${label}: ${v.toFixed(2)}`, x + (x > canvas.width - 110 ? -5 : 5), pad.top + offsetY);
+          ctx.restore();
+        };
+        drawVLine(meanV, "#dc2626", "Mean", 14);
+        drawVLine(medV, "#059669", "Median", 28);
+
+        // X axis labels
+        ctx.fillStyle = "#475569";
+        ctx.font = "11px sans-serif";
+        ctx.textAlign = "center";
+        for (let t = 0; t <= 4; t++) {
+          const val = minV + (t / 4) * span;
+          ctx.fillText(val.toFixed(1), pad.left + (t / 4) * plotW, pad.top + plotH + 18);
+        }
+      } else {
+        const freq = new Map();
+        activeDataset.rows.forEach((r) => {
+          const key = isMissing(r[col]) ? "Missing" : String(r[col]);
+          freq.set(key, (freq.get(key) || 0) + 1);
+        });
+        const entries = [...freq.entries()].sort((a, b) => b[1] - a[1]).slice(0, 12);
+        const maxVal = Math.max(...entries.map((e) => e[1]), 1);
+        const leftPad = 125;
+        const w = canvas.width - leftPad - 35;
+        const rowH = Math.min(34, plotH / Math.max(entries.length, 1));
+
+        entries.forEach(([label, count], idx) => {
+          const y = pad.top + idx * rowH + 4;
+          const bw = (count / maxVal) * w;
+          ctx.fillStyle = "#0ea5e9";
+          ctx.fillRect(leftPad, y, bw, Math.max(10, rowH - 8));
+          ctx.fillStyle = "#334155";
+          ctx.font = "11px sans-serif";
+          ctx.textAlign = "right";
+          ctx.fillText(label.slice(0, 18), leftPad - 8, y + (rowH - 8) / 2 + 4);
+          ctx.textAlign = "left";
+          ctx.fillText(String(count), leftPad + bw + 5, y + (rowH - 8) / 2 + 4);
+        });
+      }
+    }
+
+    function pearson(xs, ys) {
+      const n = xs.length;
+      if (n < 2) return NaN;
+      const mx = xs.reduce((a, b) => a + b, 0) / n;
+      const my = ys.reduce((a, b) => a + b, 0) / n;
+      let num = 0, dx = 0, dy = 0;
+      for (let i = 0; i < n; i++) {
+        const a = xs[i] - mx;
+        const b = ys[i] - my;
+        num += a * b;
+        dx += a * a;
+        dy += b * b;
+      }
+      const den = Math.sqrt(dx * dy);
+      return den === 0 ? 0 : num / den;
+    }
+
+    function corrColor(v) {
+      if (Number.isNaN(v)) return "#e2e8f0";
+      const t = Math.min(1, Math.max(-1, v));
+      if (t >= 0) {
+        const r = Math.round(248 - t * (248 - 185));
+        const g = Math.round(250 - t * (250 - 28));
+        const b = Math.round(252 - t * (252 - 28));
+        return `rgb(${r},${g},${b})`;
+      }
+      const a = -t;
+      const r = Math.round(248 - a * (248 - 29));
+      const g = Math.round(250 - a * (250 - 78));
+      const b = Math.round(252 - a * (252 - 216));
+      return `rgb(${r},${g},${b})`;
+    }
+
+    function drawCorrelationHeatmap() {
+      const canvas = document.getElementById("corrCanvas");
+      const ctx = canvas.getContext("2d");
+      const note = document.getElementById("corrNote");
+      ctx.clearRect(0, 0, canvas.width, canvas.height);
+
+      const numCols = activeTypes.numericCols.slice(0, 10);
+      if (numCols.length < 2) {
+        note.textContent = "Minimal diperlukan 2 kolom numerik untuk menampilkan heatmap korelasi.";
+        return;
+      }
+      note.textContent = numCols.length < activeTypes.numericCols.length
+        ? `Menampilkan ${numCols.length} fitur numerik pertama.`
+        : "";
+
+      const n = numCols.length;
+      const pad = { top: 30, right: 20, bottom: 95, left: 115 };
+      const size = Math.min(canvas.width - pad.left - pad.right, canvas.height - pad.top - pad.bottom);
+      const cell = size / n;
+
+      for (let i = 0; i < n; i++) {
+        for (let j = 0; j < n; j++) {
+          const xs = [], ys = [];
+          activeDataset.rows.forEach((r) => {
+            const a = r[numCols[i]], b = r[numCols[j]];
+            if (!isMissing(a) && !isMissing(b)) {
+              xs.push(Number(a));
+              ys.push(Number(b));
+            }
+          });
+          const corr = pearson(xs, ys);
+          const x = pad.left + j * cell;
+          const y = pad.top + i * cell;
+          ctx.fillStyle = corrColor(corr);
+          ctx.fillRect(x, y, cell, cell);
+          ctx.strokeStyle = "#fff";
+          ctx.strokeRect(x, y, cell, cell);
+
+          ctx.fillStyle = Math.abs(corr) > 0.55 ? "#fff" : "#0f172a";
+          ctx.font = `${n > 7 ? 9 : 11}px sans-serif`;
+          ctx.textAlign = "center";
+          ctx.fillText(Number.isNaN(corr) ? "-" : corr.toFixed(2), x + cell / 2, y + cell / 2 + 4);
+        }
+      }
+
+      ctx.fillStyle = "#334155";
+      ctx.font = "11px sans-serif";
+      for (let i = 0; i < n; i++) {
+        ctx.textAlign = "right";
+        ctx.fillText(numCols[i].slice(0, 15), pad.left - 6, pad.top + i * cell + cell / 2 + 4);
+
+        ctx.save();
+        ctx.translate(pad.left + i * cell + cell / 2, pad.top + size + 8);
+        ctx.rotate(-Math.PI / 4);
+        ctx.textAlign = "right";
+        ctx.fillText(numCols[i].slice(0, 15), 0, 0);
+        ctx.restore();
+      }
+    }
+
+    // =========================================================================
+    // 5. Kontrol Modeling & Algoritma ML Client-Side
+    // =========================================================================
+    function inferTaskType(col) {
+      if (!activeTypes.numericCols.includes(col)) return "classification";
+      const vals = activeDataset.rows.map((r) => r[col]).filter((v) => !isMissing(v)).map(Number);
+      const uniq = new Set(vals).size;
+      const intLike = vals.every((v) => Math.abs(v % 1) < 1e-6);
+      return uniq <= 10 && (intLike || uniq <= 5) ? "classification" : "regression";
+    }
+
+    function populateModelingControls() {
+      const targetSelect = document.getElementById("targetSelect");
+      const cols = activeDataset.columns;
+      targetSelect.innerHTML = cols.map((c) => `<option value="${escapeHtml(c)}">${escapeHtml(c)}</option>`).join("");
+      targetSelect.value = cols[cols.length - 1];
+      syncTargetDependencies();
+    }
+
+    function syncTargetDependencies() {
+      const target = document.getElementById("targetSelect").value;
+      const task = inferTaskType(target);
+      document.querySelector(`input[name="taskType"][value="${task}"]`).checked = true;
+
+      const checklist = document.getElementById("featureChecklist");
+      const feats = activeDataset.columns.filter((c) => c !== target);
+      checklist.innerHTML = feats
+        .map(
+          (f) => `<label class="chip"><input type="checkbox" value="${escapeHtml(f)}" checked /> ${escapeHtml(f)}</label>`
+        )
+        .join("");
+
+      syncModelOptions();
+    }
+
+    function syncModelOptions() {
+      const task = document.querySelector('input[name="taskType"]:checked').value;
+      const modelSelect = document.getElementById("modelSelect");
+      const options =
+        task === "classification"
+          ? ["Random Forest", "Logistic Regression"]
+          : ["Random Forest", "Linear Regression"];
+      modelSelect.innerHTML = options.map((m) => `<option value="${m}">${m}</option>`).join("");
+      syncHyperparams();
+    }
+
+    function syncHyperparams() {
+      const model = document.getElementById("modelSelect").value;
+      const box = document.getElementById("hyperparamBox");
+      if (model === "Random Forest") {
+        box.innerHTML = `
+          <label for="treesInput">n_estimators (jumlah pohon)</label>
+          <input type="number" id="treesInput" value="40" min="5" max="150" step="5" />
+        `;
+      } else if (model === "Logistic Regression") {
+        box.innerHTML = `
+          <label for="lrInput">Learning Rate / Iterasi (250 epoch)</label>
+          <input type="number" id="lrInput" value="0.15" min="0.01" max="1.0" step="0.05" />
+        `;
+      } else {
+        box.innerHTML = `
+          <label for="ridgeInput">Regularisasi L2 (Ridge)</label>
+          <input type="number" id="ridgeInput" value="0.01" min="0" max="10" step="0.01" />
+        `;
+      }
+    }
+
+    // --- Preprocessing Pipeline ---
+    function fitTransformTrainTest(trainRows, testRows, featureCols, numericCols, categoricalCols) {
+      const numStats = {};
+      numericCols.forEach((col) => {
+        const vals = trainRows.map((r) => Number(r[col])).filter((v, idx) => !isMissing(trainRows[idx][col]) && !Number.isNaN(v));
+        const med = vals.length ? median(vals) : 0;
+        const filled = vals.length ? vals : [0];
+        const mean = filled.reduce((a, b) => a + b, 0) / filled.length;
+        const std = Math.sqrt(filled.reduce((a, v) => a + (v - mean) ** 2, 0) / Math.max(filled.length, 1)) || 1;
+        numStats[col] = { median: med, mean, std };
+      });
+
+      const catStats = {};
+      categoricalCols.forEach((col) => {
+        const vals = trainRows.map((r) => r[col]).filter((v) => !isMissing(v)).map(String);
+        const mod = vals.length ? mode(vals) : "__MISSING__";
+        const categories = [...new Set(vals)].sort();
+        catStats[col] = { mode: mod, categories };
+      });
+
+      const transformRow = (row) => {
+        const vec = [];
+        numericCols.forEach((col) => {
+          const raw = row[col];
+          const num = isMissing(raw) || Number.isNaN(Number(raw)) ? numStats[col].median : Number(raw);
+          vec.push((num - numStats[col].mean) / numStats[col].std);
+        });
+        // One-Hot Encoding dengan handle_unknown='ignore' (kategori baru tidak memicu error)
+        categoricalCols.forEach((col) => {
+          const raw = isMissing(row[col]) ? catStats[col].mode : String(row[col]);
+          catStats[col].categories.forEach((cat) => {
+            vec.push(raw === cat ? 1 : 0);
+          });
+        });
+        return vec;
+      };
+
+      return {
+        XTrain: trainRows.map(transformRow),
+        XTest: testRows.map(transformRow),
+        transformRow,
+        numStats,
+        catStats,
+      };
+    }
+
+    // --- Decision Tree (CART) & Random Forest ---
+    function giniImpurity(labels, nClasses) {
+      if (!labels.length) return 0;
+      const counts = new Array(nClasses).fill(0);
+      labels.forEach((y) => counts[y]++);
+      let sumSq = 0;
+      for (let c = 0; c < nClasses; c++) {
+        const p = counts[c] / labels.length;
+        sumSq += p * p;
+      }
+      return 1 - sumSq;
+    }
+
+    function mseLoss(vals) {
+      if (!vals.length) return 0;
+      const m = vals.reduce((a, b) => a + b, 0) / vals.length;
+      return vals.reduce((a, v) => a + (v - m) ** 2, 0) / vals.length;
+    }
+
+    function buildTree(X, y, indices, depth, maxDepth, minLeaf, task, nClasses, maxFeatures, rng) {
+      const subY = indices.map((i) => y[i]);
+      if (task === "classification") {
+        const counts = new Array(nClasses).fill(0);
+        subY.forEach((c) => counts[c]++);
+        const probs = counts.map((c) => c / Math.max(subY.length, 1));
+        const pure = counts.some((c) => c === subY.length);
+        if (pure || depth >= maxDepth || indices.length < minLeaf * 2) {
+          return { leaf: true, probs, pred: probs.indexOf(Math.max(...probs)) };
+        }
+      } else {
+        const meanVal = subY.reduce((a, b) => a + b, 0) / Math.max(subY.length, 1);
+        if (depth >= maxDepth || indices.length < minLeaf * 2 || mseLoss(subY) < 1e-8) {
+          return { leaf: true, pred: meanVal };
+        }
+      }
+
+      const nFeats = X[0].length;
+      const featPool = [...Array(nFeats).keys()];
+      for (let i = featPool.length - 1; i > 0; i--) {
+        const j = Math.floor(rng() * (i + 1));
+        [featPool[i], featPool[j]] = [featPool[j], featPool[i]];
+      }
+      const chosenFeats = featPool.slice(0, Math.max(1, maxFeatures));
+
+      let bestGain = 1e-9;
+      let bestFeat = -1;
+      let bestThresh = 0;
+      let bestLeft = null;
+      let bestRight = null;
+      const parentImpurity = task === "classification" ? giniImpurity(subY, nClasses) : mseLoss(subY);
+
+      for (const f of chosenFeats) {
+        const vals = [...new Set(indices.map((i) => X[i][f]))].sort((a, b) => a - b);
+        if (vals.length < 2) continue;
+        const step = Math.max(1, Math.floor(vals.length / 12));
+        for (let t = 0; t < vals.length - 1; t += step) {
+          const thresh = (vals[t] + vals[t + 1]) / 2;
+          const leftIdx = [], rightIdx = [];
+          for (const idx of indices) {
+            if (X[idx][f] <= thresh) leftIdx.push(idx);
+            else rightIdx.push(idx);
+          }
+          if (leftIdx.length < minLeaf || rightIdx.length < minLeaf) continue;
+
+          const leftY = leftIdx.map((i) => y[i]);
+          const rightY = rightIdx.map((i) => y[i]);
+          const impL = task === "classification" ? giniImpurity(leftY, nClasses) : mseLoss(leftY);
+          const impR = task === "classification" ? giniImpurity(rightY, nClasses) : mseLoss(rightY);
+          const weighted = (leftIdx.length * impL + rightIdx.length * impR) / indices.length;
+          const gain = parentImpurity - weighted;
+          if (gain > bestGain) {
+            bestGain = gain;
+            bestFeat = f;
+            bestThresh = thresh;
+            bestLeft = leftIdx;
+            bestRight = rightIdx;
+          }
+        }
+      }
+
+      if (bestFeat === -1) {
+        if (task === "classification") {
+          const counts = new Array(nClasses).fill(0);
+          subY.forEach((c) => counts[c]++);
+          const probs = counts.map((c) => c / Math.max(subY.length, 1));
+          return { leaf: true, probs, pred: probs.indexOf(Math.max(...probs)) };
+        }
+        return { leaf: true, pred: subY.reduce((a, b) => a + b, 0) / Math.max(subY.length, 1) };
+      }
+
+      return {
+        leaf: false,
+        feat: bestFeat,
+        thresh: bestThresh,
+        left: buildTree(X, y, bestLeft, depth + 1, maxDepth, minLeaf, task, nClasses, maxFeatures, rng),
+        right: buildTree(X, y, bestRight, depth + 1, maxDepth, minLeaf, task, nClasses, maxFeatures, rng),
+      };
+    }
+
+    function predictTree(node, x) {
+      let cur = node;
+      while (!cur.leaf) {
+        cur = x[cur.feat] <= cur.thresh ? cur.left : cur.right;
+      }
+      return cur;
+    }
+
+    function trainRandomForest(X, y, task, nClasses, nTrees, seed) {
+      const rng = createRng(seed);
+      const n = X.length;
+      const nFeats = X[0].length;
+      const maxFeatures = task === "classification" ? Math.max(1, Math.round(Math.sqrt(nFeats))) : Math.max(1, Math.round(nFeats / 2));
+      const trees = [];
+
+      for (let t = 0; t < nTrees; t++) {
+        const bootIdx = Array.from({ length: n }, () => Math.floor(rng() * n));
+        trees.push(buildTree(X, y, bootIdx, 0, 7, 2, task, nClasses, maxFeatures, rng));
+      }
+
+      return {
+        predictOne(x) {
+          if (task === "classification") {
+            const avgProbs = new Array(nClasses).fill(0);
+            trees.forEach((tr) => {
+              const res = predictTree(tr, x);
+              for (let c = 0; c < nClasses; c++) avgProbs[c] += res.probs[c] / trees.length;
+            });
+            return { pred: avgProbs.indexOf(Math.max(...avgProbs)), probs: avgProbs };
+          }
+          const sum = trees.reduce((acc, tr) => acc + predictTree(tr, x).pred, 0);
+          return { pred: sum / trees.length, probs: null };
+        },
+      };
+    }
+
+    // --- Logistic Regression (Multiclass Softmax Gradient Descent) ---
+    function trainLogisticRegression(X, y, nClasses, lr = 0.15, epochs = 250) {
+      const n = X.length;
+      const d = X[0].length;
+      const W = Array.from({ length: nClasses }, () => new Array(d).fill(0));
+      const b = new Array(nClasses).fill(0);
+      const l2 = 0.01;
+
+      const softmax = (logits) => {
+        const maxL = Math.max(...logits);
+        const exps = logits.map((v) => Math.exp(Math.min(50, v - maxL)));
+        const sum = exps.reduce((a, v) => a + v, 0);
+        return exps.map((v) => v / sum);
+      };
+
+      for (let ep = 0; ep < epochs; ep++) {
+        const gradW = Array.from({ length: nClasses }, () => new Array(d).fill(0));
+        const gradB = new Array(nClasses).fill(0);
+
+        for (let i = 0; i < n; i++) {
+          const logits = W.map((wc, c) => wc.reduce((s, wj, j) => s + wj * X[i][j], b[c]));
+          const probs = softmax(logits);
+          for (let c = 0; c < nClasses; c++) {
+            const err = probs[c] - (y[i] === c ? 1 : 0);
+            gradB[c] += err;
+            for (let j = 0; j < d; j++) gradW[c][j] += err * X[i][j];
+          }
+        }
+
+        for (let c = 0; c < nClasses; c++) {
+          b[c] -= lr * (gradB[c] / n);
+          for (let j = 0; j < d; j++) {
+            W[c][j] -= lr * (gradW[c][j] / n + l2 * W[c][j]);
+          }
+        }
+      }
+
+      return {
+        predictOne(x) {
+          const logits = W.map((wc, c) => wc.reduce((s, wj, j) => s + wj * x[j], b[c]));
+          const maxL = Math.max(...logits);
+          const exps = logits.map((v) => Math.exp(Math.min(50, v - maxL)));
+          const sum = exps.reduce((a, v) => a + v, 0);
+          const probs = exps.map((v) => v / sum);
+          return { pred: probs.indexOf(Math.max(...probs)), probs };
+        },
+      };
+    }
+
+    // --- Linear / Ridge Regression (Normal Equation dengan eliminasi Gauss) ---
+    function trainLinearRegression(X, y, ridge = 0.01) {
+      const n = X.length;
+      const d = X[0].length;
+      const p = d + 1; // +1 untuk bias
+      const A = Array.from({ length: p }, () => new Array(p).fill(0));
+      const rhs = new Array(p).fill(0);
+
+      for (let i = 0; i < n; i++) {
+        const row = [1, ...X[i]];
+        for (let r = 0; r < p; r++) {
+          rhs[r] += row[r] * y[i];
+          for (let c = 0; c < p; c++) A[r][c] += row[r] * row[c];
+        }
+      }
+      for (let r = 1; r < p; r++) A[r][r] += ridge + 1e-6;
+      A[0][0] += 1e-6;
+
+      // Gaussian elimination with partial pivoting
+      const M = A.map((row, i) => [...row, rhs[i]]);
+      for (let col = 0; col < p; col++) {
+        let piv = col;
+        for (let r = col + 1; r < p; r++) {
+          if (Math.abs(M[r][col]) > Math.abs(M[piv][col])) piv = r;
+        }
+        [M[col], M[piv]] = [M[piv], M[col]];
+        const div = M[col][col] || 1e-9;
+        for (let c = col; c <= p; c++) M[col][c] /= div;
+        for (let r = 0; r < p; r++) {
+          if (r === col) continue;
+          const factor = M[r][col];
+          for (let c = col; c <= p; c++) M[r][c] -= factor * M[col][c];
+        }
+      }
+      const weights = M.map((row) => row[p]);
+
+      return {
+        predictOne(x) {
+          let pred = weights[0];
+          for (let j = 0; j < d; j++) pred += weights[j + 1] * x[j];
+          return { pred, probs: null };
+        },
+      };
+    }
+
+    // =========================================================================
+    // 6. Training, Evaluasi Metrik, & Visualisasi Hasil
+    // =========================================================================
+    function runTraining() {
+      const targetCol = document.getElementById("targetSelect").value;
+      const taskType = document.querySelector('input[name="taskType"]:checked').value;
+      const modelName = document.getElementById("modelSelect").value;
+      const testRatio = Number(document.getElementById("testSizeSlider").value) / 100;
+      const seed = Number(document.getElementById("seedInput").value) || 42;
+      const featureCols = [...document.querySelectorAll('#featureChecklist input[type="checkbox"]:checked')].map((el) => el.value);
+
+      const warnContainer = document.getElementById("trainWarnings");
+      warnContainer.innerHTML = "";
+
+      if (!featureCols.length) {
+        warnContainer.innerHTML = '<div class="banner err">Pilih minimal satu kolom fitur sebelum melatih model.</div>';
+        document.getElementById("evaluationSection").style.display = "block";
+        return;
+      }
+
+      const warnings = [];
+      let workRows = activeDataset.rows.filter((r) => !isMissing(r[targetCol]));
+      const droppedNa = activeDataset.rows.length - workRows.length;
+      if (droppedNa > 0) {
+        warnings.push(`${droppedNa} baris dihapus karena kolom target bernilai kosong (NaN).`);
+      }
+
+      if (taskType === "regression") {
+        const before = workRows.length;
+        workRows = workRows.filter((r) => !Number.isNaN(Number(r[targetCol])));
+        if (workRows.length < before) {
+          warnings.push(`${before - workRows.length} baris target non-numerik dihapus untuk mode regresi.`);
+        }
+      }
+
+      if (workRows.length < 10) {
+        warnContainer.innerHTML = '<div class="banner err">Jumlah baris valid terlalu sedikit (&lt; 10) untuk train-test split.</div>';
+        document.getElementById("evaluationSection").style.display = "block";
+        return;
+      }
+
+      const featureNumCols = featureCols.filter((c) => activeTypes.numericCols.includes(c));
+      const featureCatCols = featureCols.filter((c) => activeTypes.categoricalCols.includes(c));
+      const rng = createRng(seed);
+
+      let classNames = null;
+      let yValues = [];
+      let trainIdx = [];
+      let testIdx = [];
+
+      if (taskType === "classification") {
+        const rawLabels = workRows.map((r) => String(r[targetCol]).trim());
+        classNames = [...new Set(rawLabels)].sort();
+        if (classNames.length < 2) {
+          warnContainer.innerHTML = '<div class="banner err">Kolom target klasifikasi harus memiliki minimal 2 kelas unik.</div>';
+          document.getElementById("evaluationSection").style.display = "block";
+          return;
+        }
+        const labelToId = new Map(classNames.map((name, idx) => [name, idx]));
+        yValues = rawLabels.map((lbl) => labelToId.get(lbl));
+
+        const byClass = classNames.map((_, c) => []);
+        yValues.forEach((c, idx) => byClass[c].push(idx));
+        const minClassCount = Math.min(...byClass.map((a) => a.length));
+        const expectedTest = Math.max(1, Math.round(workRows.length * testRatio));
+
+        if (minClassCount >= 2 && expectedTest >= classNames.length) {
+          byClass.forEach((arr) => {
+            const copy = [...arr];
+            for (let i = copy.length - 1; i > 0; i--) {
+              const j = Math.floor(rng() * (i + 1));
+              [copy[i], copy[j]] = [copy[j], copy[i]];
+            }
+            const nTest = Math.max(1, Math.round(copy.length * testRatio));
+            testIdx.push(...copy.slice(0, nTest));
+            trainIdx.push(...copy.slice(nTest));
+          });
+        } else {
+          warnings.push("Stratified split dinonaktifkan otomatis karena ada kelas dengan jumlah sampel < 2 atau ukuran data uji lebih kecil dari jumlah kelas.");
+          const all = [...Array(workRows.length).keys()];
+          for (let i = all.length - 1; i > 0; i--) {
+            const j = Math.floor(rng() * (i + 1));
+            [all[i], all[j]] = [all[j], all[i]];
+          }
+          const nTest = Math.max(1, Math.round(all.length * testRatio));
+          testIdx = all.slice(0, nTest);
+          trainIdx = all.slice(nTest);
+        }
+      } else {
+        yValues = workRows.map((r) => Number(r[targetCol]));
+        const all = [...Array(workRows.length).keys()];
+        for (let i = all.length - 1; i > 0; i--) {
+          const j = Math.floor(rng() * (i + 1));
+          [all[i], all[j]] = [all[j], all[i]];
+        }
+        const nTest = Math.max(1, Math.round(all.length * testRatio));
+        testIdx = all.slice(0, nTest);
+        trainIdx = all.slice(nTest);
+      }
+
+      const trainRows = trainIdx.map((i) => workRows[i]);
+      const testRows = testIdx.map((i) => workRows[i]);
+      const yTrain = trainIdx.map((i) => yValues[i]);
+      const yTest = testIdx.map((i) => yValues[i]);
+
+      const prep = fitTransformTrainTest(trainRows, testRows, featureCols, featureNumCols, featureCatCols);
+
+      let model;
+      if (modelName === "Random Forest") {
+        const nTrees = Number(document.getElementById("treesInput")?.value) || 40;
+        model = trainRandomForest(prep.XTrain, yTrain, taskType, classNames ? classNames.length : 1, nTrees, seed);
+      } else if (modelName === "Logistic Regression") {
+        const lr = Number(document.getElementById("lrInput")?.value) || 0.15;
+        model = trainLogisticRegression(prep.XTrain, yTrain, classNames.length, lr, 250);
+      } else {
+        const ridge = Number(document.getElementById("ridgeInput")?.value) ?? 0.01;
+        model = trainLinearRegression(prep.XTrain, yTrain, ridge);
+      }
+
+      const yPred = prep.XTest.map((x) => model.predictOne(x).pred);
+
+      activeTrainingResult = {
+        taskType,
+        modelName,
+        targetCol,
+        featureCols,
+        featureNumCols,
+        featureCatCols,
+        classNames,
+        prep,
+        model,
+      };
+
+      document.getElementById("evaluationSection").style.display = "block";
+      warnContainer.innerHTML = warnings.map((w) => `<div class="banner warn">${escapeHtml(w)}</div>`).join("");
+      document.getElementById("trainCaption").innerHTML =
+        `Model: <strong>${escapeHtml(modelName)}</strong> | Target: <strong>${escapeHtml(targetCol)}</strong> | Data Latih: <strong>${trainRows.length}</strong> baris | Data Uji: <strong>${testRows.length}</strong> baris`;
+
+      if (taskType === "classification") {
+        const k = classNames.length;
+        const cm = Array.from({ length: k }, () => new Array(k).fill(0));
+        let correct = 0;
+        for (let i = 0; i < yTest.length; i++) {
+          cm[yTest[i]][yPred[i]]++;
+          if (yTest[i] === yPred[i]) correct++;
+        }
+
+        const reportRows = [];
+        let wPrec = 0, wRec = 0, wF1 = 0;
+        const total = Math.max(yTest.length, 1);
+
+        for (let c = 0; c < k; c++) {
+          const tp = cm[c][c];
+          const fp = cm.reduce((s, row, r) => s + (r !== c ? row[c] : 0), 0);
+          const fn = cm[c].reduce((s, val, col) => s + (col !== c ? val : 0), 0);
+          const support = cm[c].reduce((s, val) => s + val, 0);
+          const prec = tp + fp > 0 ? tp / (tp + fp) : 0;
+          const rec = tp + fn > 0 ? tp / (tp + fn) : 0;
+          const f1 = prec + rec > 0 ? (2 * prec * rec) / (prec + rec) : 0;
+
+          wPrec += prec * (support / total);
+          wRec += rec * (support / total);
+          wF1 += f1 * (support / total);
+
+          reportRows.push({
+            Kelas: classNames[c],
+            Precision: prec.toFixed(3),
+            Recall: rec.toFixed(3),
+            "F1-Score": f1.toFixed(3),
+            Support: support,
+          });
+        }
+
+        const acc = correct / total;
+        document.getElementById("evalMetrics").innerHTML = `
+          <div class="metric-box"><div class="metric-label">Accuracy</div><div class="metric-value">${(acc * 100).toFixed(2)}%</div></div>
+          <div class="metric-box"><div class="metric-label">Precision (Weighted)</div><div class="metric-value">${(wPrec * 100).toFixed(2)}%</div></div>
+          <div class="metric-box"><div class="metric-label">Recall (Weighted)</div><div class="metric-value">${(wRec * 100).toFixed(2)}%</div></div>
+          <div class="metric-box"><div class="metric-label">F1-Score (Weighted)</div><div class="metric-value">${(wF1 * 100).toFixed(2)}%</div></div>
+        `;
+
+        document.getElementById("classificationVisuals").style.display = "grid";
+        document.getElementById("regressionVisuals").style.display = "none";
+        drawConfusionMatrix(cm, classNames);
+        renderTable(document.getElementById("classReportTableWrap"), ["Kelas", "Precision", "Recall", "F1-Score", "Support"], reportRows);
+        document.getElementById("classReportText").textContent =
+          "Kelas                Precision  Recall  F1-Score  Support\n" +
+          reportRows.map((r) => `${r.Kelas.padEnd(20)} ${r.Precision.padEnd(10)} ${r.Recall.padEnd(7)} ${r["F1-Score"].padEnd(9)} ${r.Support}`).join("\n") +
+          `\n\nAccuracy: ${(acc * 100).toFixed(2)}% (${correct}/${total})`;
+      } else {
+        const n = yTest.length;
+        const absErr = yTest.reduce((s, y, i) => s + Math.abs(y - yPred[i]), 0) / n;
+        const mse = yTest.reduce((s, y, i) => s + (y - yPred[i]) ** 2, 0) / n;
+        const rmse = Math.sqrt(mse);
+        const yMean = yTest.reduce((s, y) => s + y, 0) / n;
+        const ssTot = yTest.reduce((s, y) => s + (y - yMean) ** 2, 0);
+        const ssRes = yTest.reduce((s, y, i) => s + (y - yPred[i]) ** 2, 0);
+        const r2 = ssTot > 0 ? 1 - ssRes / ssTot : 0;
+
+        document.getElementById("evalMetrics").innerHTML = `
+          <div class="metric-box"><div class="metric-label">MAE</div><div class="metric-value">${absErr.toFixed(4)}</div></div>
+          <div class="metric-box"><div class="metric-label">RMSE</div><div class="metric-value">${rmse.toFixed(4)}</div></div>
+          <div class="metric-box"><div class="metric-label">R2 Score</div><div class="metric-value">${r2.toFixed(4)}</div></div>
+        `;
+
+        document.getElementById("classificationVisuals").style.display = "none";
+        document.getElementById("regressionVisuals").style.display = "block";
+        drawRegressionScatter(yTest, yPred);
+      }
+
+      renderPredictionForm();
+    }
+
+    function drawConfusionMatrix(cm, classNames) {
+      const canvas = document.getElementById("cmCanvas");
+      const ctx = canvas.getContext("2d");
+      ctx.clearRect(0, 0, canvas.width, canvas.height);
+
+      const k = classNames.length;
+      const pad = { top: 36, right: 20, bottom: 75, left: 110 };
+      const size = Math.min(canvas.width - pad.left - pad.right, canvas.height - pad.top - pad.bottom);
+      const cell = size / k;
+      const maxVal = Math.max(...cm.flat(), 1);
+
+      ctx.fillStyle = "#0f172a";
+      ctx.font = "bold 14px sans-serif";
+      ctx.textAlign = "center";
+      ctx.fillText("Confusion Matrix", pad.left + size / 2, 20);
+
+      for (let i = 0; i < k; i++) {
+        for (let j = 0; j < k; j++) {
+          const val = cm[i][j];
+          const ratio = val / maxVal;
+          const r = Math.round(239 - ratio * (239 - 30));
+          const g = Math.round(246 - ratio * (246 - 64));
+          const b = Math.round(255 - ratio * (255 - 175));
+          const x = pad.left + j * cell;
+          const y = pad.top + i * cell;
+
+          ctx.fillStyle = `rgb(${r},${g},${b})`;
+          ctx.fillRect(x, y, cell, cell);
+          ctx.strokeStyle = "#fff";
+          ctx.strokeRect(x, y, cell, cell);
+
+          ctx.fillStyle = ratio > 0.55 ? "#fff" : "#0f172a";
+          ctx.font = "bold 15px sans-serif";
+          ctx.textAlign = "center";
+          ctx.fillText(String(val), x + cell / 2, y + cell / 2 + 5);
+        }
+      }
+
+      ctx.fillStyle = "#334155";
+      ctx.font = "11px sans-serif";
+      for (let i = 0; i < k; i++) {
+        ctx.textAlign = "right";
+        ctx.fillText(classNames[i].slice(0, 14), pad.left - 8, pad.top + i * cell + cell / 2 + 4);
+        ctx.textAlign = "center";
+        ctx.fillText(classNames[i].slice(0, 12), pad.left + i * cell + cell / 2, pad.top + size + 18);
+      }
+
+      ctx.font = "bold 11px sans-serif";
+      ctx.textAlign = "center";
+      ctx.fillText("Label Prediksi", pad.left + size / 2, pad.top + size + 42);
+    }
+
+    function drawRegressionScatter(yTrue, yPred) {
+      const canvas = document.getElementById("regCanvas");
+      const ctx = canvas.getContext("2d");
+      ctx.clearRect(0, 0, canvas.width, canvas.height);
+
+      const pad = { top: 34, right: 24, bottom: 48, left: 56 };
+      const plotW = canvas.width - pad.left - pad.right;
+      const plotH = canvas.height - pad.top - pad.bottom;
+
+      const allVals = [...yTrue, ...yPred];
+      const minV = Math.min(...allVals);
+      const maxV = Math.max(...allVals);
+      const span = maxV - minV || 1;
+
+      const toX = (v) => pad.left + ((v - minV) / span) * plotW;
+      const toY = (v) => pad.top + plotH - ((v - minV) / span) * plotH;
+
+      ctx.strokeStyle = "#e2e8f0";
+      ctx.strokeRect(pad.left, pad.top, plotW, plotH);
+
+      // Garis y = x
+      ctx.save();
+      ctx.strokeStyle = "#dc2626";
+      ctx.setLineDash([6, 4]);
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      ctx.moveTo(toX(minV), toY(minV));
+      ctx.lineTo(toX(maxV), toY(maxV));
+      ctx.stroke();
+      ctx.restore();
+
+      // Titik prediksi
+      ctx.fillStyle = "rgba(37, 99, 235, 0.78)";
+      for (let i = 0; i < yTrue.length; i++) {
+        ctx.beginPath();
+        ctx.arc(toX(yTrue[i]), toY(yPred[i]), 4.5, 0, Math.PI * 2);
+        ctx.fill();
+      }
+
+      ctx.fillStyle = "#0f172a";
+      ctx.font = "bold 13px sans-serif";
+      ctx.textAlign = "center";
+      ctx.fillText("Nilai Aktual vs Prediksi (garis merah = ideal y = x)", canvas.width / 2, 20);
+      ctx.font = "11px sans-serif";
+      ctx.fillText("Nilai Aktual", pad.left + plotW / 2, canvas.height - 12);
+    }
+
+    function renderPredictionForm() {
+      const container = document.getElementById("predictionInputs");
+      const res = activeTrainingResult;
+      document.getElementById("predictionOutput").innerHTML = "";
+
+      container.innerHTML = res.featureCols
+        .map((col) => {
+          if (res.featureNumCols.includes(col)) {
+            const defVal = res.prep.numStats[col].median;
+            return `
+              <div>
+                <label for="pred_${escapeHtml(col)}">${escapeHtml(col)}</label>
+                <input type="number" step="any" id="pred_${escapeHtml(col)}" data-col="${escapeHtml(col)}" value="${Number(defVal).toFixed(2)}" />
+              </div>
+            `;
+          }
+          const opts = res.prep.catStats[col].categories;
+          return `
+            <div>
+              <label for="pred_${escapeHtml(col)}">${escapeHtml(col)}</label>
+              <select id="pred_${escapeHtml(col)}" data-col="${escapeHtml(col)}">
+                ${opts.map((o) => `<option value="${escapeHtml(o)}">${escapeHtml(o)}</option>`).join("")}
+              </select>
+            </div>
+          `;
+        })
+        .join("");
+    }
+
+    // =========================================================================
+    // 7. Inisialisasi & Event Listeners
+    // =========================================================================
+    async function loadSelectedSource() {
+      const choice = document.getElementById("dataSourceSelect").value;
+      const uploadBox = document.getElementById("uploadBox");
+      const status = document.getElementById("sourceStatus");
+      document.getElementById("evaluationSection").style.display = "none";
+
+      uploadBox.style.display = choice === "upload" ? "block" : "none";
+
+      if (choice === "local") {
+        try {
+          const resp = await fetch("data/sample_dataset.csv");
+          if (!resp.ok) throw new Error(`HTTP ${resp.status}`);
+          const text = await resp.text();
+          activeDataset = parseCSV(text);
+          status.className = "banner ok";
+          status.textContent = "Memuat data/sample_dataset.csv berhasil.";
+          renderEDA();
+          return;
+        } catch (err) {
+          activeDataset = generateSampleDataset();
+          status.className = "banner warn";
+          status.textContent = "File lokal tidak dapat di-fetch (mis. dibuka via file://); menggunakan dataset contoh bawaan.";
+          renderEDA();
+          return;
+        }
+      }
+
+      if (choice === "sample") {
+        activeDataset = generateSampleDataset();
+        status.className = "banner ok";
+        status.textContent = "Menggunakan dataset contoh bawaan (180 baris).";
+        renderEDA();
+        return;
+      }
+
+      status.className = "banner info";
+      status.textContent = "Pilih file CSV dari perangkat Anda di atas.";
+    }
+
+    document.getElementById("dataSourceSelect").addEventListener("change", loadSelectedSource);
+
+    document.getElementById("csvFileInput").addEventListener("change", (ev) => {
+      const file = ev.target.files[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = () => {
+        try {
+          activeDataset = parseCSV(String(reader.result));
+          const status = document.getElementById("sourceStatus");
+          status.className = "banner ok";
+          status.textContent = `Berhasil memuat ${file.name} (${activeDataset.rows.length} baris).`;
+          document.getElementById("evaluationSection").style.display = "none";
+          renderEDA();
+        } catch (err) {
+          const status = document.getElementById("sourceStatus");
+          status.className = "banner err";
+          status.textContent = `Gagal membaca CSV: ${err.message}`;
+        }
+      };
+      reader.readAsText(file);
+    });
+
+    document.getElementById("previewSlider").addEventListener("input", updatePreviewTable);
+    document.getElementById("distColSelect").addEventListener("change", drawDistributionChart);
+    document.getElementById("binsSlider").addEventListener("input", drawDistributionChart);
+    document.getElementById("targetSelect").addEventListener("change", syncTargetDependencies);
+    document.querySelectorAll('input[name="taskType"]').forEach((r) => r.addEventListener("change", syncModelOptions));
+    document.getElementById("modelSelect").addEventListener("change", syncHyperparams);
+    document.getElementById("trainBtn").addEventListener("click", runTraining);
+
+    document.querySelectorAll(".tab-btn").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        document.querySelectorAll(".tab-btn").forEach((b) => b.classList.remove("active"));
+        btn.classList.add("active");
+        const target = btn.getAttribute("data-tab");
+        document.getElementById("numStatsWrap").style.display = target === "numStats" ? "block" : "none";
+        document.getElementById("catStatsWrap").style.display = target === "catStats" ? "block" : "none";
+      });
+    });
+
+    document.getElementById("testSizeSlider").addEventListener("input", (e) => {
+      document.getElementById("testSizeLabel").textContent = `${e.target.value}%`;
+    });
+
+    document.getElementById("predictionForm").addEventListener("submit", (ev) => {
+      ev.preventDefault();
+      if (!activeTrainingResult) return;
+      const sample = {};
+      document.querySelectorAll("#predictionInputs [data-col]").forEach((el) => {
+        const col = el.getAttribute("data-col");
+        sample[col] = el.tagName === "INPUT" ? Number(el.value) : el.value;
+      });
+      const vec = activeTrainingResult.prep.transformRow(sample);
+      const out = activeTrainingResult.model.predictOne(vec);
+      const box = document.getElementById("predictionOutput");
+
+      if (activeTrainingResult.taskType === "classification") {
+        const label = activeTrainingResult.classNames[out.pred];
+        const probRows = activeTrainingResult.classNames
+          .map((name, i) => ({ Kelas: name, "Probabilitas (%)": (out.probs[i] * 100).toFixed(2) }))
+          .sort((a, b) => Number(b["Probabilitas (%)"]) - Number(a["Probabilitas (%)"]));
+
+        box.innerHTML = `<div class="banner ok">Hasil Prediksi Kelas: <strong>${escapeHtml(label)}</strong></div><div class="table-wrap" id="probWrap"></div>`;
+        renderTable(document.getElementById("probWrap"), ["Kelas", "Probabilitas (%)"], probRows);
+      } else {
+        box.innerHTML = `<div class="banner ok">Hasil Prediksi Nilai: <strong>${out.pred.toFixed(4)}</strong></div>`;
+      }
+    });
+
+    loadSelectedSource();
+  </script>
+</body>
+</html>
