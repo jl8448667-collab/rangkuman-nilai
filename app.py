@@ -10,21 +10,21 @@ ROOT_DIR = Path(__file__).resolve().parent
 if str(ROOT_DIR) not in sys.path:
     sys.path.insert(0, str(ROOT_DIR))
     
-from src.data_loader import (
+from data_loader import (
     ensure_sample_dataset_file,
     generate_sample_dataset,
     list_local_csv_files,
     load_csv_from_path,
     load_csv_from_upload,
 )
-from src.eda import (
+from eda import (
     build_column_summary,
     get_categorical_summary,
     get_numeric_summary,
     plot_correlation_heatmap,
     plot_feature_distribution,
 )
-from src.modeling import (
+from modeling import (
     ModelConfig,
     infer_task_type,
     plot_confusion_matrix,
